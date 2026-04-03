@@ -51,3 +51,8 @@ PHASE 1 backend for the Triptrick flight deals discovery MVP.
 - `POST /api/telegram/webhook`
 - `POST /api/cron/run`
 - `GET /api/health`
+
+## Telegram bot integration
+
+The standalone PHASE 3 Telegram service can point its webhook at `POST /api/telegram/webhook`.
+Keep `TELEGRAM_WEBHOOK_SECRET` aligned between the backend and the Telegram bot project.
