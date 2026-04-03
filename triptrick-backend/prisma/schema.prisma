@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+enum NotificationChannel {
+  TELEGRAM
+  EXPO_PUSH
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id                 String               @id @default(cuid())
+  email              String               @unique
+  passwordHash       String
+  name               String?
+  expoPushToken      String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  preferences        Preference?
+  savedDeals         SavedDeal[]
+  telegramConnection TelegramConnection?
+  notifications      Notification[]
+  linkCodes          TelegramLinkCode[]
+}
+
+model Preference {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  minScore              Int      @default(70)
+  weekendOnly           Boolean  @default(false)
+  directOnly            Boolean  @default(false)
+  maxPrice              Int?
+  preferredTripMinDays  Int      @default(2)
+  preferredTripMaxDays  Int      @default(4)
+  alertsPaused          Boolean  @default(false)
+  telegramEnabled       Boolean  @default(true)
+  pushEnabled           Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Flight {
+  id               String               @id @default(cuid())
+  provider         String
+  providerFlightId String
+  routeKey         String
+  origin           String
+  destination      String
+  destinationCity  String
+  destinationCountry String
+  departureAt      DateTime
+  arrivalAt        DateTime
+  returnDepartureAt DateTime?
+  returnArrivalAt  DateTime?
+  nights           Int
+  price            Float
+  currency         String
+  direct           Boolean
+  stops            Int
+  durationMinutes  Int
+  bookingLink      String?
+  deepLink         String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  observations     FlightObservation[]
+  deal             Deal?
+
+  @@unique([provider, providerFlightId])
+  @@index([routeKey, departureAt])
+  @@index([origin, departureAt])
+}
+
+model FlightObservation {
+  id             String   @id @default(cuid())
+  flightId       String?
+  routeKey       String
+  origin         String
+  destination    String
+  departureDate  DateTime
+  returnDate     DateTime?
+  price          Float
+  currency       String
+  observedAt     DateTime @default(now())
+  provider       String
+  flight         Flight?  @relation(fields: [flightId], references: [id], onDelete: SetNull)
+
+  @@index([routeKey, observedAt])
+  @@index([origin, destination, observedAt])
+}
+
+model RouteStat {
+  id             String   @id @default(cuid())
+  routeKey       String   @unique
+  origin         String
+  destination    String
+  avgPrice       Float
+  medianPrice    Float
+  minPrice       Float
+  maxPrice       Float
+  sampleCount    Int
+  lastComputedAt DateTime
+  metadata       Json?
+}
+
+model Deal {
+  id                 String         @id @default(cuid())
+  flightId           String         @unique
+  score              Int
+  reasons            Json
+  scoreBreakdown     Json
+  priceDeltaPct      Float?
+  extremeCheap       Boolean        @default(false)
+  historicalSnapshot Json?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  flight             Flight         @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  savedBy            SavedDeal[]
+  notifications      Notification[]
+
+  @@index([score, createdAt])
+}
+
+model SavedDeal {
+  id        String   @id @default(cuid())
+  userId    String
+  dealId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deal      Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dealId])
+}
+
+model TelegramConnection {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  telegramUserId String   @unique
+  chatId         String
+  username       String?
+  paused         Boolean  @default(false)
+  linkedAt       DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TelegramLinkCode {
+  id         String   @id @default(cuid())
+  userId     String
+  code       String   @unique
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model Notification {
+  id        String             @id @default(cuid())
+  userId    String
+  dealId    String
+  channel   NotificationChannel
+  status    NotificationStatus @default(PENDING)
+  payload   Json
+  error     String?
+  sentAt    DateTime?
+  createdAt DateTime           @default(now())
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deal      Deal               @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}

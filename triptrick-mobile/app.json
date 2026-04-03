@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Triptrick",
+    "slug": "triptrick-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "triptrick",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.triptrick.mobile"
+    },
+    "android": {
+      "package": "com.triptrick.mobile"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-notifications"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiBaseUrl": "http://localhost:3000"
+    }
+  }
+}
